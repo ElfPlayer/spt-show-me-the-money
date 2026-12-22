@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
+    <TarkovDir Condition="'$(TarkovDir)' == ''">C:\SPT</TarkovDir>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
 
@@ -42,25 +43,19 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- <Reference Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/**/*.dll" /> -->
-
-    <Reference Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/0Harmony.dll" />
-    <Reference Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/Assembly-CSharp.dll" />
-    <Reference Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/BepInEx.dll" />
-    <Reference Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/Comfort.dll" />
-    <Reference
-      Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/ItemComponent.Types.dll" />
-    <Reference Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/Newtonsoft.Json.dll" />
-    <Reference
-      Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/Sirenix.Serialization.dll" />
-    <Reference Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/spt-common.dll" />
-    <Reference Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/spt-reflection.dll" />
-    <Reference Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/Unity.TextMeshPro.dll" />
-    <Reference
-      Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/UnityEngine.CoreModule.dll" />
-    <Reference
-      Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/UnityEngine.IMGUIModule.dll" />
-    <Reference Include="$(MSBuildThisFileDirectory)/../../../spt4-shared-dlls/UnityEngine.UI.dll" />
+    <Reference Include="$(TarkovDir)\BepInEx\core\0Harmony.dll" />
+    <Reference Include="$(TarkovDir)\BepInEx\core\BepInEx.dll" />
+    <Reference Include="$(TarkovDir)\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll" />
+    <Reference Include="$(TarkovDir)\EscapeFromTarkov_Data\Managed\Comfort.dll" />
+    <Reference Include="$(TarkovDir)\EscapeFromTarkov_Data\Managed\ItemComponent.Types.dll" />
+    <Reference Include="$(TarkovDir)\EscapeFromTarkov_Data\Managed\Newtonsoft.Json.dll" />
+    <Reference Include="$(TarkovDir)\EscapeFromTarkov_Data\Managed\Sirenix.Serialization.dll" />
+    <Reference Include="$(TarkovDir)\BepInEx\plugins\spt\spt-common.dll" />
+    <Reference Include="$(TarkovDir)\BepInEx\plugins\spt\spt-reflection.dll" />
+    <Reference Include="$(TarkovDir)\EscapeFromTarkov_Data\Managed\Unity.TextMeshPro.dll" />
+    <Reference Include="$(TarkovDir)\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll" />
+    <Reference Include="$(TarkovDir)\EscapeFromTarkov_Data\Managed\UnityEngine.IMGUIModule.dll" />
+    <Reference Include="$(TarkovDir)\EscapeFromTarkov_Data\Managed\UnityEngine.UI.dll" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">

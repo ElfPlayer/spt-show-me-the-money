@@ -1,5 +1,7 @@
+using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
+using EFT.UI.Ragfair;
 using SPT.Reflection.Patching;
 using SwiftXP.SPT.ShowMeTheMoney.Client.Contexts;
 using System.Reflection;
@@ -25,7 +27,10 @@ public class SimpleTooltipShowPatch : ModulePatch
     private static string? s_patchText;
 
     protected override MethodBase GetTargetMethod() =>
-        AccessTools.FirstMethod(typeof(SimpleTooltip), x => x.Name == nameof(SimpleTooltip.Show) && x.GetParameters()[0].Name == "text");
+        AccessTools.FirstMethod(typeof(SimpleTooltip),
+            x => x.Name == nameof(SimpleTooltip.Show)
+                && x.GetParameters().Length > 0
+                && x.GetParameters()[0].ParameterType == typeof(string));
 
     [PatchPrefix]
 #pragma warning disable CA1707 // Identifiers should not contain underscores
@@ -176,8 +181,8 @@ public class SimpleTooltipShowPatch : ModulePatch
 
         if (PluginContextHolder.Current!.Configuration!.EnableFleaPrices.IsEnabled()
             && (SptSession.Session.RagFair.Available || PluginContextHolder.Current!.Configuration!.AlwaysShowFleaPrice.IsEnabled())
-            && (!RagFairClass.Settings.isOnlyFoundInRaidAllowed
-                || (RagFairClass.Settings.isOnlyFoundInRaidAllowed && tradeItem.Item.MarkedAsSpawnedInSession)
+            && (!RagFair.Settings.isOnlyFoundInRaidAllowed
+                || (RagFair.Settings.isOnlyFoundInRaidAllowed && tradeItem.Item.MarkedAsSpawnedInSession)
                 || PluginContextHolder.Current!.Configuration!.AlwaysShowFleaPrice.IsEnabled()))
         {
             hasFleaPrice = FleaPriceUtility.GetFleaPrice(tradeItem, PluginContextHolder.Current!.Configuration!.IncludeFleaTax, out isCombinedPrice);
@@ -217,8 +222,8 @@ public class SimpleTooltipShowPatch : ModulePatch
 
             if (PluginContextHolder.Current!.Configuration!.EnableFleaPrices.IsEnabled()
                 && (SptSession.Session.RagFair.Available || PluginContextHolder.Current!.Configuration!.AlwaysShowFleaPrice.IsEnabled())
-                && (!RagFairClass.Settings.isOnlyFoundInRaidAllowed
-                    || (RagFairClass.Settings.isOnlyFoundInRaidAllowed && mod.MarkedAsSpawnedInSession)
+                && (!RagFair.Settings.isOnlyFoundInRaidAllowed
+                    || (RagFair.Settings.isOnlyFoundInRaidAllowed && mod.MarkedAsSpawnedInSession)
                     || PluginContextHolder.Current!.Configuration!.AlwaysShowFleaPrice.IsEnabled()))
             {
                 modHasFleaPrice = FleaPriceUtility.GetFleaPrice(modTradeItem, PluginContextHolder.Current!.Configuration!.IncludeFleaTax);
@@ -250,9 +255,9 @@ public class SimpleTooltipShowPatch : ModulePatch
         double platesPrice = 0d;
 
         ArmorHolderComponent armorHolderComponent = armorItem.GetItemComponent<ArmorHolderComponent>();
-        foreach (ArmorPlateItemClass armorPlateItemClass in armorHolderComponent.MoveAbleArmorPlates)
+        foreach (ArmorPlate armorPlateItemClass in armorHolderComponent.MoveAbleArmorPlates)
         {
-            ArmorPlateItemClass clonedPlate = armorPlateItemClass.CloneItem();
+            ArmorPlate clonedPlate = armorPlateItemClass.CloneItem();
             TradeItem plateTradeItem = new(clonedPlate);
 
             bool modHasTraderPrice = false;
@@ -263,8 +268,8 @@ public class SimpleTooltipShowPatch : ModulePatch
 
             if (PluginContextHolder.Current!.Configuration!.EnableFleaPrices.IsEnabled()
                 && (SptSession.Session.RagFair.Available || PluginContextHolder.Current!.Configuration!.AlwaysShowFleaPrice.IsEnabled())
-                && (!RagFairClass.Settings.isOnlyFoundInRaidAllowed
-                    || (RagFairClass.Settings.isOnlyFoundInRaidAllowed && armorPlateItemClass.MarkedAsSpawnedInSession)
+                && (!RagFair.Settings.isOnlyFoundInRaidAllowed
+                    || (RagFair.Settings.isOnlyFoundInRaidAllowed && armorPlateItemClass.MarkedAsSpawnedInSession)
                     || PluginContextHolder.Current!.Configuration!.AlwaysShowFleaPrice.IsEnabled()))
             {
                 modHasFleaPrice = FleaPriceUtility.GetFleaPrice(plateTradeItem, PluginContextHolder.Current!.Configuration!.IncludeFleaTax);
@@ -297,7 +302,7 @@ public class SimpleTooltipShowPatch : ModulePatch
         {
             Item item = PluginContextHolder.Current.HoveredItem!;
             if (PluginContextHolder.Current!.Configuration!.UseCaliberPenetrationPower.IsEnabled()
-                && (item is AmmoBox || item is AmmoItemClass))
+                && (item is AmmoBox || item is Ammo))
             {
                 SetColorCodingForAmmunition(item, ref text, textToReplace);
             }
@@ -315,12 +320,12 @@ public class SimpleTooltipShowPatch : ModulePatch
         int? penetrationPower = null;
         if (item is AmmoBox ammoBox)
         {
-            AmmoItemClass? ammoItemClass = ammoBox.Cartridges.Items.First() as AmmoItemClass;
-            penetrationPower = ammoItemClass?.PenetrationPower;
+            Ammo? ammo = ammoBox.Cartridges.Items.First() as Ammo;
+            penetrationPower = ammo?.PenetrationPower;
         }
-        else if (item is AmmoItemClass ammoItemClass)
+        else if (item is Ammo ammo)
         {
-            penetrationPower = ammoItemClass?.PenetrationPower;
+            penetrationPower = ammo?.PenetrationPower;
         }
 
         if (penetrationPower is not null)
@@ -401,13 +406,15 @@ public class SimpleTooltipShowPatch : ModulePatch
     {
         return SptSession.Session.Profile.Examined(item)
             && (!item.IsContainer || (item.IsContainer && item.IsEmpty()))
-            && !(item.Owner.OwnerType != EOwnerType.Profile && item.Owner.GetType() == typeof(TraderControllerClass));
+            && !(item.Owner.OwnerType != EOwnerType.Profile && item.Owner.GetType() == typeof(ItemController));
     }
 
     private static string? GetTextOfInstance()
     {
         FieldInfo? fieldInfo = typeof(SimpleTooltip)
-            .GetField("_label", BindingFlags.NonPublic | BindingFlags.Instance);
+            .GetField("_label", BindingFlags.NonPublic | BindingFlags.Instance)
+            ?? typeof(SimpleTooltip).GetField("Label", BindingFlags.NonPublic | BindingFlags.Instance)
+            ?? typeof(SimpleTooltip).GetField("_label", BindingFlags.Public | BindingFlags.Instance);
 
         TextMeshProUGUI? textMesh = fieldInfo?.GetValue(Instance) as TextMeshProUGUI;
 

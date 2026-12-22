@@ -1,1 +1,1 @@
-global using RepairableItem = GClass3379;
+global using RepairableItem = EFT.InventoryLogic.ItemComponent;

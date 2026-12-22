@@ -368,3 +368,5 @@ ServerMod/dist
 
 # Rider
 .idea/
+
+dist/
