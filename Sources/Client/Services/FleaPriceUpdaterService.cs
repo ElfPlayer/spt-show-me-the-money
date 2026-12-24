@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,19 +29,12 @@ public class FleaPriceUpdaterService(ISimpleSptLogger simpleSptLogger)
                 {
                     _forceUpdate = false;
 
-                    using HttpRequestMessage requestMessage =
-                        RequestHandler.HttpClient.CreateNewHttpRequest(HttpMethod.Get, Constants.RemotePathToGetFleaPrices);
-
-                    using HttpResponseMessage response = await RequestHandler.HttpClient.HttpClient.SendAsync(requestMessage, cancellationToken);
-                    response.EnsureSuccessStatusCode();
+                    byte[] responseData = await RequestHandler.GetDataAsync(Constants.RemotePathToGetFleaPrices);
 
                     if (cancellationToken.IsCancellationRequested)
                         break;
 
-                    using Stream contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-
-                    Dictionary<string, double>? fleaPrices = await JsonSerializer.DeserializeAsync<Dictionary<string, double>>(
-                        contentStream, cancellationToken: cancellationToken);
+                    Dictionary<string, double>? fleaPrices = JsonSerializer.Deserialize<Dictionary<string, double>>(responseData);
 
                     if (cancellationToken.IsCancellationRequested)
                         break;

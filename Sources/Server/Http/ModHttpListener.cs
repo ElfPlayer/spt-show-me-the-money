@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -16,7 +17,8 @@ namespace SwiftXP.SPT.ShowMeTheMoney.Server.Http;
 public class ModHttpListener(
     ISptLogger<ModHttpListener> sptLogger,
     FleaPricesService fleaPricesService,
-    RagfairConfigService ragfairConfigService) : IHttpListener
+    RagfairConfigService ragfairConfigService,
+    SptHttpListener sptHttpListener) : IHttpListener
 {
     private static readonly PathString s_pathGetFleaPrices = new($"{Constants.RoutePrefix}{Constants.RouteGetFleaPrices}");
     private static readonly PathString s_pathGetPartialRagfairConfig = new($"{Constants.RoutePrefix}{Constants.RouteGetPartialRagfairConfig}");
@@ -34,11 +36,11 @@ public class ModHttpListener(
 
             if (path.Equals(s_pathGetFleaPrices, StringComparison.OrdinalIgnoreCase))
             {
-                await HandleGetFleaPricesAsync(context, cancellationToken);
+                await HandleGetFleaPricesAsync(sessionId, context, cancellationToken);
             }
             else if (path.Equals(s_pathGetPartialRagfairConfig, StringComparison.OrdinalIgnoreCase))
             {
-                await HandleGetPartialRagfairConfigAsync(context, cancellationToken);
+                await HandleGetPartialRagfairConfigAsync(sessionId, context, cancellationToken);
             }
             else
             {
@@ -57,18 +59,20 @@ public class ModHttpListener(
         }
     }
 
-    private async Task HandleGetFleaPricesAsync(HttpContext context, CancellationToken cancellationToken)
+    private async Task HandleGetFleaPricesAsync(MongoId sessionId, HttpContext context, CancellationToken cancellationToken)
     {
         IReadOnlyDictionary<string, double> result = fleaPricesService.Get();
+        string json = JsonSerializer.Serialize(result);
 
-        await context.Response.WriteAsJsonAsync(result, cancellationToken);
+        await sptHttpListener.SendZlibJsonAsync(context.Request, context.Response, json, sessionId, cancellationToken);
     }
 
-    private async Task HandleGetPartialRagfairConfigAsync(HttpContext context, CancellationToken cancellationToken)
+    private async Task HandleGetPartialRagfairConfigAsync(MongoId sessionId, HttpContext context, CancellationToken cancellationToken)
     {
         Data.PartialRagfairConfig result = ragfairConfigService.Get();
+        string json = JsonSerializer.Serialize(result);
 
-        await context.Response.WriteAsJsonAsync(result, cancellationToken);
+        await sptHttpListener.SendZlibJsonAsync(context.Request, context.Response, json, sessionId, cancellationToken);
     }
 
     private Task HandleUnknownRouteAsync(HttpContext context, string requestPath)
