@@ -2,13 +2,14 @@ using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.Ragfair;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using SwiftXP.SPT.ShowMeTheMoney.Client.Contexts;
 using System.Reflection;
 using UnityEngine;
 using System;
 using System.Text;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using SwiftXP.SPT.Common.Sessions;
 using SwiftXP.SPT.ShowMeTheMoney.Client.Enums;
 using TMPro;
@@ -35,7 +36,7 @@ public class SimpleTooltipShowPatch : ModulePatch
     [PatchPrefix]
 #pragma warning disable CA1707 // Identifiers should not contain underscores
 
-    public static void PatchPrefix(SimpleTooltip __instance, ref string text, Vector2? offset, ref float delay, float? maxWidth)
+    public static void PatchPrefix(SimpleTooltip __instance, ref string text, Il2CppSystem.Nullable<Vector2> offset, ref float delay, Il2CppSystem.Nullable<float> maxWidth)
 #pragma warning restore CA1707 // Identifiers should not contain underscores
     {
         try
@@ -77,7 +78,7 @@ public class SimpleTooltipShowPatch : ModulePatch
             if (Instance is not null && PatchIsActive)
             {
                 string? instanceText = GetTextOfInstance();
-                if (instanceText is not null)
+                if (instanceText is not null && s_patchText is not null)
                 {
                     bool success = TryShowPriceInformation(out string? priceInformationText, out double? _);
                     if (success)
@@ -210,7 +211,7 @@ public class SimpleTooltipShowPatch : ModulePatch
         foreach (Mod mod in weapon.Mods)
         {
             Mod clonedMod = mod.CloneItem();
-            clonedMod.Slots = [];
+            clonedMod.Slots = new Il2CppReferenceArray<Slot>(0);
 
             TradeItem modTradeItem = new(clonedMod);
 
@@ -411,14 +412,7 @@ public class SimpleTooltipShowPatch : ModulePatch
 
     private static string? GetTextOfInstance()
     {
-        FieldInfo? fieldInfo = typeof(SimpleTooltip)
-            .GetField("_label", BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? typeof(SimpleTooltip).GetField("Label", BindingFlags.NonPublic | BindingFlags.Instance)
-            ?? typeof(SimpleTooltip).GetField("_label", BindingFlags.Public | BindingFlags.Instance);
-
-        TextMeshProUGUI? textMesh = fieldInfo?.GetValue(Instance) as TextMeshProUGUI;
-
-        return textMesh?.text ?? null;
+        return Instance?._label?.text;
     }
 
     private static void ShowPrice(TradeItem tradeItem, TradePrice tradePriceA, TradePrice? tradePriceB, StringBuilder text, bool isCombinedPrice = false)

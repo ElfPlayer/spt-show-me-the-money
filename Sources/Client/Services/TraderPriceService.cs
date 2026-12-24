@@ -26,17 +26,19 @@ public class TraderPriceService
         {
             if (IsTraderAvailable(trader))
             {
-                Trader.ItemPrice? singleObjectPrice = null;
-                Trader.ItemPrice? totalPrice = null;
+                Il2CppSystem.Nullable<Trader.ItemPrice> singleObjectPrice = new();
+                Il2CppSystem.Nullable<Trader.ItemPrice> totalPrice = new();
 
                 bool hasPrice = TryGetTraderUserItemPrice(trader, tradeItem, out singleObjectPrice, out totalPrice);
-                if (hasPrice && (!PluginContextHolder.Current!.Configuration!.RoublesOnly.IsEnabled() || singleObjectPrice!.Value.CurrencyId.ToString() == SptConstants.CurrencyIds.Roubles))
+                if (hasPrice && (!PluginContextHolder.Current!.Configuration!.RoublesOnly.IsEnabled() || singleObjectPrice.Value.CurrencyId.ToString() == SptConstants.CurrencyIds.Roubles))
                 {
-                    MongoID? currencyId = singleObjectPrice!.Value.CurrencyId;
+                    MongoID? currencyId = singleObjectPrice.Value.CurrencyId.HasValue
+                        ? singleObjectPrice.Value.CurrencyId.Value
+                        : null;
                     double? currencyCourse = GetCurrencyCourse(trader, currencyId);
                     double itemPrice = singleObjectPrice.Value.Amount;
 
-                    int? totalItemPrice = totalPrice != null ? totalPrice.Value.Amount : null;
+                    int? totalItemPrice = totalPrice.HasValue ? totalPrice.Value.Amount : null;
 
                     TradePrice traderPrice = new(
                         tradeItem,
@@ -70,10 +72,10 @@ public class TraderPriceService
     }
 
     private static bool TryGetTraderUserItemPrice(Trader trader, TradeItem tradeItem,
-        out Trader.ItemPrice? singleObjectPrice, out Trader.ItemPrice? totalPrice)
+        out Il2CppSystem.Nullable<Trader.ItemPrice> singleObjectPrice, out Il2CppSystem.Nullable<Trader.ItemPrice> totalPrice)
     {
-        singleObjectPrice = null;
-        totalPrice = null;
+        singleObjectPrice = new Il2CppSystem.Nullable<Trader.ItemPrice>();
+        totalPrice = new Il2CppSystem.Nullable<Trader.ItemPrice>();
 
         try
         {
@@ -89,15 +91,15 @@ public class TraderPriceService
                 .LogDebug($"Could not get price from trader \"{trader.LocalizedName}\". Skipping.");
         }
 
-        return singleObjectPrice is not null;
+        return singleObjectPrice.HasValue;
     }
 
     private static double? GetCurrencyCourse(Trader trader, MongoID? currencyId)
     {
-        if (!currencyId.HasValue)
+        if (currencyId == null)
             return null;
 
-        double? result = trader.GetSupplyData()?.CurrencyCourses[currencyId.Value];
+        double? result = trader.GetSupplyData()?.CurrencyCourses[currencyId];
 
         return result ?? 1;
     }

@@ -1,7 +1,7 @@
 using System.Reflection;
 using EFT.Trading;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using SwiftXP.SPT.ShowMeTheMoney.Client.Extensions;
 
 namespace SwiftXP.SPT.ShowMeTheMoney.Client.Patches;

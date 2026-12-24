@@ -10,7 +10,22 @@ namespace SwiftXP.SPT.ShowMeTheMoney.Client.Extensions;
 
 public static class TraderClassExtensions
 {
+    private static readonly PropertyInfo? s_supplyDataProperty = ResolveSupplyDataProperty();
     private static readonly FieldInfo? s_supplyDataField = ResolveSupplyDataField();
+
+    private static PropertyInfo? ResolveSupplyDataProperty()
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+
+        foreach (string propertyName in new[] { "_supplyData", "SupplyData_0", "SupplyData" })
+        {
+            PropertyInfo? propertyInfo = typeof(Trader).GetProperty(propertyName, flags);
+            if (propertyInfo is not null)
+                return propertyInfo;
+        }
+
+        return null;
+    }
 
     private static FieldInfo? ResolveSupplyDataField()
     {
@@ -26,14 +41,25 @@ public static class TraderClassExtensions
         return null;
     }
 
+    private static SupplyData? GetSupplyDataValue(Trader trader) =>
+        (s_supplyDataProperty?.GetValue(trader) ?? s_supplyDataField?.GetValue(trader)) as SupplyData;
+
+    private static void SetSupplyDataValue(Trader trader, SupplyData value)
+    {
+        if (s_supplyDataProperty is not null)
+            s_supplyDataProperty.SetValue(trader, value);
+        else
+            s_supplyDataField?.SetValue(trader, value);
+    }
+
     public static SupplyData? GetSupplyData(this Trader trader) =>
-        s_supplyDataField?.GetValue(trader) as SupplyData;
+        GetSupplyDataValue(trader);
 
     public static async void UpdateSupplyData(this Trader trader)
     {
         try
         {
-            if (s_supplyDataField?.GetValue(trader) is null)
+            if (GetSupplyDataValue(trader) is null)
             {
                 Result<SupplyData> result = await SptSession.Session.GetSupplyData(trader.Id);
                 if (result.Failed)
@@ -44,7 +70,7 @@ public static class TraderClassExtensions
                     return;
                 }
 
-                s_supplyDataField?.SetValue(trader, result.Value);
+                SetSupplyDataValue(trader, result.Value);
             }
         }
         catch (Exception exception)

@@ -139,8 +139,8 @@ public class TradePrice
     {
         get
         {
-            if (CurrencyId.HasValue)
-                return CurrencyUtil.GetCurrencyCharById(CurrencyId.Value);
+            if (CurrencyId != null)
+                return CurrencyUtil.GetCurrencyCharById(CurrencyId);
 
             return "₽";
         }

@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
-using SPT.Common.Http;
+using SPTushonka.Common.Http;
 using SwiftXP.SPT.Common.ConfigurationManager;
 using SwiftXP.SPT.Common.EFT;
 using SwiftXP.SPT.Common.Loggers.Interfaces;
@@ -19,7 +19,6 @@ public class FleaPriceUpdaterService(ISimpleSptLogger simpleSptLogger)
     public async Task ContinuouslyUpdateFleaPricesAsync(CancellationToken cancellationToken)
     {
         TimeSpan interval = TimeSpan.FromSeconds(30);
-        JsonSerializer serializer = new();
 
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -41,16 +40,10 @@ public class FleaPriceUpdaterService(ISimpleSptLogger simpleSptLogger)
                     if (cancellationToken.IsCancellationRequested)
                         break;
 
-                    using Stream contentStream = await response.Content.ReadAsStreamAsync();
-                    using StreamReader streamReader = new(contentStream);
+                    using Stream contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
 
-                    using JsonTextReader jsonTextReader = new(streamReader);
-                    jsonTextReader.FloatParseHandling = FloatParseHandling.Double;
-
-                    Dictionary<string, double>? fleaPrices = await Task.Run(() =>
-                    {
-                        return serializer.Deserialize<Dictionary<string, double>>(jsonTextReader);
-                    });
+                    Dictionary<string, double>? fleaPrices = await JsonSerializer.DeserializeAsync<Dictionary<string, double>>(
+                        contentStream, cancellationToken: cancellationToken);
 
                     if (cancellationToken.IsCancellationRequested)
                         break;

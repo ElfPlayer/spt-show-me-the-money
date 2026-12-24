@@ -1,38 +1,39 @@
 using BepInEx;
-using SwiftXP.SPT.ShowMeTheMoney.Client.Configuration;
-using SwiftXP.SPT.Common.Loggers;
-using SPT.Reflection.Patching;
-using SwiftXP.SPT.ShowMeTheMoney.Client.Services;
-using System.Threading;
-using System;
-using SwiftXP.SPT.ShowMeTheMoney.Client.Patches;
+using BepInEx.Unity.IL2CPP;
+using SPTushonka.Reflection.Patching;
 using SwiftXP.SPT.Common.ConfigurationManager;
+using SwiftXP.SPT.Common.Loggers;
+using SwiftXP.SPT.ShowMeTheMoney.Client.Configuration;
 using SwiftXP.SPT.ShowMeTheMoney.Client.Contexts.Holders;
+using SwiftXP.SPT.ShowMeTheMoney.Client.Patches;
+using SwiftXP.SPT.ShowMeTheMoney.Client.Services;
+using System;
+using System.Threading;
 
 namespace SwiftXP.SPT.ShowMeTheMoney.Client;
 
-[BepInPlugin("com.swiftxp.spt.showmethemoney", MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
-[BepInDependency("com.SPT.custom")]
+[BepInPlugin("com.swiftxp.spt.showmethemoney", "Show Me The Money", "2.8.0")]
+[BepInDependency("com.sptushonka.custom")]
 [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInProcess("EscapeFromTarkov.exe")]
-public class Plugin : BaseUnityPlugin, IDisposable
+public class Plugin : BasePlugin
 {
-
     public static void EnableTooltipUpdatePatch()
     {
-        s_tooltipUpdatePatch!.Enable();
+        s_tooltipUpdatePatch?.Enable();
     }
 
     public static void DisableTooltipUpdatePatch()
     {
-        s_tooltipUpdatePatch!.Disable();
+        s_tooltipUpdatePatch?.Disable();
     }
 
-    private void Awake()
+    public override void Load()
     {
         // Todo: Check if mod is running under fika headless.
 
-        SimpleSptLogger simpleSptLogger = new(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_VERSION);
+        BepInPlugin metadata = MetadataHelper.GetMetadata(this);
+        SimpleSptLogger simpleSptLogger = new(metadata.GUID, metadata.Version.ToString());
         PluginConfiguration pluginConfiguration = new(Config, OnForceUpdate);
 
         PluginContextHolder.SetContextInstances(simpleSptLogger, pluginConfiguration);
@@ -75,7 +76,7 @@ public class Plugin : BaseUnityPlugin, IDisposable
             _fleaPriceUpdaterService.ForceUpdate();
     }
 
-    private void OnDestroy()
+    private void Cleanup()
     {
         if (_fleaPriceUpdaterCancellationTokenSource != null)
         {
@@ -92,18 +93,10 @@ public class Plugin : BaseUnityPlugin, IDisposable
         }
     }
 
-    public void Dispose()
+    public override bool Unload()
     {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            OnDestroy();
-        }
+        Cleanup();
+        return true;
     }
 
     private CancellationTokenSource? _fleaPriceUpdaterCancellationTokenSource;

@@ -1,4 +1,5 @@
 using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP.Configuration;
 using SwiftXP.SPT.Common.ConfigurationManager;
 using SwiftXP.SPT.Common.Notifications;
 using UnityEngine;
